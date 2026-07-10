@@ -1,0 +1,212 @@
+---
+title: "prelim models"
+format: html
+editor: visual
+---
+
+## Basic vis
+
+```{r, echo = F, message = F}
+library(data.table)
+library(tidyverse)
+library(lubridate)
+library(plotly)
+library(GGally)
+library(performance)
+library(DHARMa)
+library(ggeffects)
+library(suntools)
+library(lme4)
+rm(list=ls())
+
+# Load data
+oyster_dat <- fread("~/Library/CloudStorage/OneDrive-USNH/Oyster Biosensor/0_InProgressExperiments/2024 JEL field/data/0_for analysis/full_dataset.csv")
+```
+
+# Couple of plots
+
+```{r}
+# plot_ly(data = oyster_dat %>% filter(treatment_full == "bare", month(minute_floor) == 4),
+#         x = ~minute_floor, y= ~temp_c, color = ~submersion,
+#         type = "scatter", mode = "markers")
+
+# ggplot(data = oyster_dat %>% filter(treatment_full == "rockweed", month(minute_floor) == 4), aes(x = minute_floor, y= temp_c, color = submersion))+
+#   geom_point()
+# 
+# 
+# ggplot(data = oyster_dat %>% filter(treatment_full == "subtidal"), aes(x = minute_floor, y= temp_c, color = submersion))+
+#   geom_line()
+# 
+# plot_ly(iris, x = ~Sepal.Length, y = ~Sepal.Width, color = ~Species, 
+#         type = "scatter", mode = "markers", 
+#         marker = list(size = 10, opacity = 0.8))
+
+```
+
+# Binomial GLM for 1 minute data to model probability of open or closed -- full timeseries
+
+# Up to Jan 5
+
+```{r}
+# Predictors here:
+# submersion
+# temp_c
+# treatment
+# oyster_ID as random effect
+# something for time (minute of year?)
+
+# Create submersion 1/0
+oyster_dat$submersion_numeric <- ifelse(oyster_dat$new_submerged == "submerged", 1, 0)
+oyster_dat$status_numeric <- ifelse(oyster_dat$new_status == "open", 1, 0)
+oyster_dat$new_submerged <- ifelse(oyster_dat$new_submerged == "exposed", "Exposed", "Submerged")
+
+# Check for NAs in predictors
+which(is.na(oyster_dat$submersion_numeric))
+which(is.na(oyster_dat$treatment))
+which(is.na(oyster_dat$temp_c))
+which(is.na(oyster_dat$oyster_id))
+
+# So this transformation looks at differences across the 
+
+# So, in this transformed plot, both east and west orientations are treated as 0s. East and West are equivalent, and this transformation only looks at differences across the north-south gradient
+# What if we want to consider east and west?
+
+# Subset 
+# oyster_subset_full <- c(1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 13, 15, 17)
+
+sub_model_dat <- oyster_dat %>%
+  select(minute_floor, oyster_id, tidal_zone, treatment_full, mean_voltage, status_numeric, new_status, logger, temp_c, new_submerged, submersion_numeric, moy, transformed_moy) %>%
+  # filter(oyster_id %in% !!oyster_subset_full) %>%
+  filter(minute_floor <= ymd_hms("2025-01-05 00:00:00"))
+
+# Are predictors correlated with one another?
+# corrplot <- sub_model_dat %>%
+#   dplyr::select(submersion_numeric, temp_c)
+# 
+# # Create correlation plot
+# ggcorr(corrplot, palette = "RdBu", label = TRUE)
+# ggpairs(corrplot, lower=list(continuous='smooth'),  axisLabels = 'show')
+
+# DO and salinity are highly negatively correlated
+# Salinity is correlated with temperature
+# DO is perfectly negatively correlated with temperature
+# Rows above is highly correlated with temp_c
+# Check VIF of pairs
+# 
+# r2 <- round(summary(lm(temp_c ~ sal_ppt, data = oyster_dat_1min))$r.squared, 1)
+# vif <- round(1 / (1 - r2), 1)
+# ggplot(oyster_dat_1min, aes(x = sal_ppt, y = temp_c)) + 
+#   geom_point() + 
+#   theme_classic() +
+#   ggtitle(paste("VIF = ", vif, ". R2 = ", 100*r2, "%", sep = ""))
+
+# VIF of salinity and temperature = 2.5, may be ok to leave in model. Exclude DO
+
+
+```
+
+# Create model?
+
+```{r}
+# Predictors here:
+# submersion - 0/1
+# temp_c - numeric
+# treatment - categorical
+# oyster_ID as random effect
+# something for time (minute of year?)
+# day/night var
+
+# # Set oyster ID as factor
+# ??
+sub_model_dat$oyster_id <- as.factor(sub_model_dat$oyster_id)
+sub_model_dat$treatment_full <- as.factor(sub_model_dat$treatment_full)
+sub_model_dat$status_numeric <- as.factor(sub_model_dat$status_numeric)
+sub_model_dat$new_submerged <- as.factor(sub_model_dat$new_submerged)
+# sub_model_dat$submersion_numeric <- as.factor(sub_model_dat$submersion_numeric)
+
+
+# Create prelim model
+mod1 <- glmer(formula = status_numeric ~ 
+              temp_c + new_submerged + treatment_full + 
+              transformed_moy + 
+            (1|oyster_id),
+            data = sub_model_dat, 
+            family = "binomial")
+
+# exp(mod1$coefficients)
+
+# preds <- predict_response(mod1, terms = c("temp_c [all]"))
+
+sel_theme <- function(){
+  theme_classic() +
+    theme(text = element_text(size = 14),
+          axis.text.x = element_text(margin=margin(0.25,0.25,0.25,0.25, "cm"), 
+                                     color = "black", size = 12),
+          axis.text.y = element_text(margin=margin(0.25,0.25,0.25,0.25, "cm"), 
+                                     color = "black", size = 12),
+          axis.line.x = element_line(color="black", size = 0.5),
+          axis.line.y = element_line(color="black", size = 0.5),
+          axis.ticks = element_line(size = 0.5, color = "black"),
+          axis.ticks.length = unit(0.25, "cm"))
+          #aspect.ratio = 1)
+}
+
+library(ggeffects)
+ggpredict(mod1, terms = c("temp_c", "treatment_full", "new_submerged")) %>%
+  plot(show_data = TRUE, dot_alpha = 0.01, alpha = 0.3, show_ci = T, facets = T, show_title = F) + 
+  labs(x = "Temperature (°C)", y = "Probability of being open (%)", color = "Treatment")+
+    sel_theme()+
+  scale_color_discrete(name = "Treatment", labels = c("Intertidal (Bare)", "Intertidal (Rockweed)", "Subtidal"))
+  # facet_wrap(~submersion_numeric,labeller=as_labeller(submersion_names))
+
+ggsave("prelim_model.png", width = 10, height = 4, units = "in", dpi = 300)
+
+# pred_dat <- expand.grid(transformed_moy = mean(sub_model_dat$transformed_moy),
+#                         submersion_numeric = unique(sub_model_dat$submersion_numeric),
+#                         treatment_full = unique(sub_model_dat$treatment_full),
+#                         oyster_id = unique(sub_model_dat$oyster_id),
+#                         temp_c = mean(temp_c))
+# 
+# pred_dat$status = predict(mod1, newdata=pred_dat)
+
+# 
+# ggplot() +
+#   geom_point(data=sub_model_dat, aes(temp_c, status_numeric, color=factor(treatment_full))) +
+#   geom_line(data=pred_dat, aes(temp_c, status, color=factor(treatment_full)))+
+#   facet_wrap(~submersion_numeric)
+
+
+
+p1 <- ggplot()+
+  geom_point(data = sub_model_dat, aes(x = temp_c, y = status_numeric, color = treatment_full), alpha = 0.1)+
+  # geom_ribbon(data = preds, aes(x = x, ymin = conf.low, ymax = conf.high), fill = "grey", alpha = 0.5)+
+  geom_line(data = pred_dat, aes(y = status, x = temp_c, color = treatment_full), linewidth = 1.5) +
+  facet_wrap(~submersion_numeric)+
+  # stat_smooth(method = "glm", method.args = list(family=binomial), se = TRUE)+
+  # annotate("text", x = 2, y = 0.9, label = "A", size = 6)+
+  labs(x = "Temperature (°C)", y = "Probability of being open")
+  # scale_x_continuous(limits = c(1, 28), breaks = c(0, 5, 10, 15, 20, 25, 30))
+  # selina_theme2(10)
+
+# 
+par(mfrow = c(2,2))
+plot(mod1)
+
+
+# Run some DHARMa diagnostic plots?
+simulationOutput <- simulateResiduals(mod1, n=500)
+plot(simulationOutput)
+# testOutliers(simulationOutput, type = c("bootstrap"), nBoot = 100, plot = TRUE,
+#              plotBoostrap = FALSE)
+testDispersion(simulationOutput)
+testZeroInflation(simulationOutput)
+
+# Create figures
+# ggplot(data = model_dat, aes(x = temp_c, y = status_numeric))+
+#   geom_point()+
+#   stat_smooth(method = "glm", method.args = list(family=binomial), se = TRUE)
+
+p1
+```
+
+# Maybe make a coefficient plot

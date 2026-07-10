@@ -1,0 +1,139 @@
+---
+title: "plots"
+format: html
+editor: visual
+---
+# Plots..
+
+```{r, echo = F, message = F}
+# Create some figures here
+
+# SET UP
+library(tidyverse)
+library(data.table)
+library(lubridate)
+rm(list=ls())
+
+# Read in hourly oyster data
+oyster_hourly_dat <- fread("~/Library/CloudStorage/OneDrive-USNH/Oyster Biosensor/0_InProgressExperiments/2024 JEL field/data/rockweed_hourly.csv")
+
+# Read in daily oyster data
+oyster_daily_dat <- fread("~/Library/CloudStorage/OneDrive-USNH/Oyster Biosensor/0_InProgressExperiments/2024 JEL field/data/rockweed_daily.csv")
+```
+
+# Number of switches (hourly), including bare, rockweed, subtidal
+```{r}
+bare_dat <- oyster_hourly_dat %>%
+  filter(hour_floor_est <= ymd_hms("2025-01-06 00:00:00"))
+
+# Create plot for oyster hourly data
+# Color by treatment
+ggplot(bare_dat, aes(x = hour_floor_est, y = num_switch_event, color = treatment))+
+         geom_point() + 
+  labs(y = "Number of switches", x = "Timestamp")
+
+# Color by oyster id
+# ggplot(bare_dat, aes(x = hour_floor_est, y = num_switch_event, color = as.factor(oyster_id)))+
+#          geom_point() + 
+#   labs(x = "Number of switches", y = "Timestamp")
+
+```
+
+# Number of switches (hourly), rockweed and subtidal only
+
+```{r}
+# Create plot for oyster hourly data
+no_bare_dat <- oyster_hourly_dat %>%
+  filter(treatment != "bare")
+
+# Color by treatment
+ggplot(no_bare_dat, aes(x = hour_floor_est, y = num_switch_event, color = tidal_zone))+
+         geom_point() + 
+  labs(y = "Number of switches", x = "Timestamp")
+
+# Color by oyster id
+# ggplot(no_bare_dat, aes(x = hour_floor_est, y = num_switch_event, color = as.factor(oyster_id)))+
+#          geom_point() + 
+#   labs(x = "Number of switches", y = "Timestamp")
+
+```
+
+# Pct time open (including bare)
+
+```{r}
+# Create plot for oyster hourly data
+# Color by treatment
+ggplot(bare_dat, aes(x = hour_floor_est, y = pct_time_open, color = treatment))+
+         geom_point() + 
+  labs(y = "% time open per hour", x = "Timestamp")
+```
+
+# Pct time open (hourly), just rockweed and subtidal
+
+```{r}
+# Create plot for oyster hourly data
+# Color by treatment
+ggplot(no_bare_dat, aes(x = hour_floor_est, y = pct_time_open, color = tidal_zone))+
+         geom_point() + 
+  labs(y = "% time open per hour", x = "Timestamp")
+
+# Color by oyster id
+# ggplot(no_bare_dat, aes(x = hour_floor_est, y = pct_time_open, color = as.factor(oyster_id)))+
+#          geom_point() + 
+#   labs(x = "% time open per hour", y = "Timestamp")
+
+```
+
+# Number of switches (daily), including bare
+
+```{r}
+bare_daily_dat <- oyster_daily_dat %>%
+  filter(date <= ymd("2025-01-05"))
+
+# Create plot for oyster hourly data
+# Color by treatment
+ggplot(bare_daily_dat, aes(x = date, y = num_switch_event, color = treatment))+
+         geom_point() + 
+  labs(y = "Number of switches", x = "Date")
+```
+# Number of switches (daily), just rockweed and subtidal
+
+```{r}
+# Create plot for oyster daily data
+no_bare_daily_dat <- oyster_daily_dat %>%
+  filter(treatment != "bare")
+
+# Create plot for oyster daily data
+# Color by treatment
+ggplot(no_bare_daily_dat, aes(x = date, y = num_switch_event, color = tidal_zone))+
+         geom_point() + 
+  labs(y = "Number of switches", x = "Date")
+```
+# Pct time open (including bare)
+
+```{r}
+# Color by treatment
+ggplot(bare_daily_dat, aes(x = date, y = pct_time_open, color = treatment))+
+         geom_point() + 
+  geom_smooth()+
+  labs(y = "% time open per day", x = "Date")
+
+```
+
+# Pct time open (daily)
+
+```{r}
+# Create plot for oyster daily data
+# Color by treatment
+ggplot(no_bare_daily_dat, aes(x = date, y = pct_time_open, color = tidal_zone))+
+         geom_point() + 
+  geom_smooth()+
+  labs(y = "% time open per day", x = "Date")
+
+# Color by oyster id
+ggplot(oyster_daily_dat, aes(x = date, y = pct_time_open, color = as.factor(oyster_id)))+
+         geom_point() +
+  labs(x = "% time open per day", y = "Date")
+
+```
+
