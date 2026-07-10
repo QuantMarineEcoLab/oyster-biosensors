@@ -10,7 +10,7 @@ The archive folder --- contains a number of scripts that are from pilot experime
 
 I usually do another processing step here that does not happen in R. I manually remove erroneous points by looking at the data in JMP. I will make a tutorial for this.
 
-2_assign_status.R --- After manually cleaning the data, this script assigns "open" or "closed" to the biosensor data. 
+2_assign_status.R --- After manually cleaning the data, this script assigns "open" or "closed" to the biosensor data. I typically then view the data with the codes in JMP to see if it looks correct.
 
 example_functions.R --- some example code to transform / wrangle data and timestamps
 
