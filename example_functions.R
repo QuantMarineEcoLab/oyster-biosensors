@@ -1,11 +1,10 @@
 
 # ---- code to standardize data ---------------
-# This works for values that are normal (big = open, small= closed)
+# This works for values that are normal (bigger values = open, smaller values = closed)
 mutate(value_norm = (value - baseline)/(max(value) - baseline))
 
-# Does this work to standardize the values that are flipped? (small = open, big = closed)
+# This might standardize the values that are flipped? (small = open, big = closed)
 mutate(value_norm = (1-(baseline-value))/(baseline - min(value)))
-
 
 # ------ Code to create rolling mean ----------
 library(data.table)
@@ -25,7 +24,7 @@ dat[, max := frollapply(x = voltage, n = 1800, fill = NA, align = "center", FUN 
 dat <- data() %>%
   # Create new column for minute flooring
   mutate(minute_floor = floor_date(timestamp_est, "minute"))
-         # minute_floor_unixtime = unixtime - (unixtime %% 60))
+# minute_floor_unixtime = unixtime - (unixtime %% 60))
 
 # Create a 1-min rounded dataset
 dat_1min <- dat %>%
@@ -33,6 +32,5 @@ dat_1min <- dat %>%
   group_by(minute_floor, oyster_id, vars,
            tidal_zone, treatment, sensor) %>%
   summarise(voltage_1min = mean(value, na.rm = T))
-
 
 
